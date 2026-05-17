@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ZowiePTZ Camera",
+        "description": "Connect to your ZowiePTZ camera via VISCA over IP.",
+        "data": {
+          "host": "Host / IP Address",
+          "port": "VISCA TCP Port",
+          "visca_address": "VISCA Camera Address",
+          "name": "Camera Name"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure ZowiePTZ",
+        "description": "Update the connection settings for your ZowiePTZ camera.",
+        "data": {
+          "host": "Host / IP Address",
+          "port": "VISCA TCP Port",
+          "visca_address": "VISCA Camera Address",
+          "name": "Camera Name"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to camera",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "Camera is already configured"
+    }
+  }
+}

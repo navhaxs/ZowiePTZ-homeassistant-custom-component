@@ -1,0 +1,11 @@
+{
+  "domain": "zowieptz",
+  "name": "ZowiePTZ",
+  "version": "1.0.0",
+  "documentation": "https://github.com/zowietek",
+  "requirements": [],
+  "dependencies": [],
+  "codeowners": [],
+  "iot_class": "local_polling",
+  "config_flow": true
+}
