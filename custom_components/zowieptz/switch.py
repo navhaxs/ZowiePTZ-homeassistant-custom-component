@@ -26,7 +26,7 @@ async def async_setup_entry(
     """Set up ZowiePTZ switch from a config entry."""
     data = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        [ZowiePTZPowerSwitch(data["coordinator"], data["client"], entry)]
+        [ZowiePTZPowerSwitch(data["coordinator"], data["client"], entry, data["pending"])]
     )
 
 
@@ -42,10 +42,12 @@ class ZowiePTZPowerSwitch(CoordinatorEntity, SwitchEntity):
         coordinator: DataUpdateCoordinator,
         client: ViscaClient,
         entry: ConfigEntry,
+        pending: dict,
     ) -> None:
         super().__init__(coordinator)
         self._client = client
         self._entry = entry
+        self._pending = pending
         self._attr_unique_id = f"{entry.entry_id}_power"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
@@ -66,10 +68,19 @@ class ZowiePTZPowerSwitch(CoordinatorEntity, SwitchEntity):
         """Power on the camera."""
         success = await self._client.set_power(True)
         if success:
-            await self.coordinator.async_request_refresh()
+            # Trust the command's own ack rather than immediately polling —
+            # the camera may still be waking up and briefly unresponsive.
+            self._pending["power"] = True
+            self._pending["grace"] = 2
+            self.coordinator.async_set_updated_data({"power": True})
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Put the camera into standby."""
         success = await self._client.set_power(False)
         if success:
-            await self.coordinator.async_request_refresh()
+            # Trust the command's own ack rather than immediately polling —
+            # the camera drops off the network as it enters standby, and an
+            # immediate refresh would spuriously read as a failure.
+            self._pending["power"] = False
+            self._pending["grace"] = 2
+            self.coordinator.async_set_updated_data({"power": False})

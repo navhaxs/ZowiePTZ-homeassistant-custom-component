@@ -28,17 +28,33 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     _consecutive_failures = 0
+    # Tracks a just-commanded power state so a poll that catches the camera
+    # mid-transition (e.g. still booting after power-on) doesn't flicker the
+    # entity back to the stale reading before the camera catches up.
+    pending = {"power": None, "grace": 0}
 
     async def _async_update_data() -> dict:
         nonlocal _consecutive_failures
         power = await client.get_power()
         if power is None:
             _consecutive_failures += 1
+            last_known = coordinator.data or {}
+            if last_known.get("power") is False:
+                # Camera is in standby and expected to be unreachable on the
+                # network until it's woken back up — keep reporting "off"
+                # instead of flipping to unavailable.
+                return last_known
             if _consecutive_failures >= 3:
                 raise UpdateFailed("Could not retrieve power status from camera")
             # Return last known data to avoid marking unavailable on a transient blip
-            return coordinator.data or {}
+            return last_known
         _consecutive_failures = 0
+
+        if pending["grace"] > 0:
+            pending["grace"] -= 1
+            if power != pending["power"]:
+                return {"power": pending["power"]}
+
         return {"power": power}
 
     coordinator = DataUpdateCoordinator(
@@ -59,6 +75,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
         "coordinator": coordinator,
         "client": client,
+        "pending": pending,
     }
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
